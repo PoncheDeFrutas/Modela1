@@ -1,0 +1,31 @@
+# --- Archivos de R que no vale la pena versionar ---
+.Rhistory
+.RData
+.Ruserdata
+
+# Historial de R en consola
+.Rapp.history
+
+# --- renv ---
+# No versionar la librería local de paquetes (se reconstruye con renv::restore())
+renv/library/
+renv/staging/
+
+# Cachés temporales que a veces crea renv
+renv/.renvignore
+renv/profiles/*/library/
+
+# --- VS Code ---
+.vscode/
+*.code-workspace
+
+# --- Archivos generados por knit / render ---
+# HTML, PDF, docx generados a partir de .Rmd, si no quieres versionarlos.
+# Si quieres publicar los HTML (por ejemplo en GitHub Pages), puedes moverlos a /docs
+*.html
+*.pdf
+*.docx
+
+# --- Archivos temporales en general ---
+.DS_Store
+Thumbs.db
