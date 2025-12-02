@@ -1,0 +1,119 @@
+---
+title: "Hello World"
+output: html_document
+---
+
+
+# Introducción
+
+Este es un archivo **R Markdown de prueba** para verificar el funcionamiento de:
+
+* Ejecución de chunks
+* Carga de librerías
+* Gráficas (incluyendo httpgd si está activado)
+* Tablas
+* Código incrustado
+* Renderizado en HTML desde VS Code
+
+Puedes ejecutar cada bloque con `Ctrl+Shift+Enter` o el botón de "Run".
+
+---
+
+# Chunk 1 — Código básico en R
+
+```{r}
+# Chunk simple
+mensaje <- "Hola desde un R Markdown!"
+mensaje
+```
+
+---
+
+# Chunk 2 — Cargar librerías
+
+```{r}
+library(ggplot2)
+library(dplyr)
+
+# Dataset base de R
+head(mtcars)
+```
+
+---
+
+# Chunk 3 — Visualización con ggplot2
+
+```{r}
+ggplot(mtcars, aes(mpg, hp, color = factor(cyl))) +
+  geom_point(size = 3) +
+  labs(
+    title = "Relación entre consumo (mpg) y potencia (hp)",
+    subtitle = "Coloreado por número de cilindros",
+    x = "Millas por galón",
+    y = "Caballos de fuerza",
+    color = "Cilindros"
+  ) +
+  theme_minimal()
+```
+
+---
+
+# Chunk 4 — Tabla resumida
+
+```{r}
+mtcars %>%
+  group_by(cyl) %>%
+  summarise(
+    promedio_mpg = mean(mpg),
+    promedio_hp = mean(hp),
+    conteo = n()
+  )
+```
+
+---
+
+# Chunk 5 — Código oculto (se evalúa pero no se muestra)
+
+```{r eval=TRUE, echo=FALSE}
+resultado <- sum(mtcars$mpg)
+```
+
+El total de todos los valores **mpg** del dataset es:
+
+```{r}
+resultado
+```
+
+---
+
+# Chunk 6 — Crear gráfico interactivo (opcional)
+
+```{r}
+library(plotly)
+
+fig <- plot_ly(
+  data = mtcars,
+  x = ~mpg,
+  y = ~hp,
+  type = "scatter",
+  mode = "markers",
+  color = ~factor(cyl)
+)
+
+fig
+
+```
+
+---
+
+# Conclusión
+
+Este documento demuestra cómo usar:
+
+* Texto + código en la misma página
+* Visualizaciones
+* Tablas
+* Librerías populares
+* Gráficos interactivos
+
+Ahora puedes editar este archivo y experimentar.
