@@ -1,38 +1,35 @@
-# Resumen de configuración: R + Ubuntu + VS Code
+# Configuración completa del entorno R en Ubuntu + VS Code (con renv y RMarkdown)
 
-Este documento resume **todo lo que se instaló y configuró** para tener un entorno de R funcionando en Ubuntu, integrado con VS Code y con soporte para R Markdown / plotly.
+Este documento describe **la instalación, configuración y buenas prácticas** para preparar un entorno profesional de R en Ubuntu, totalmente integrado con VS Code, con soporte para `renv`, gráficos interactivos y render de documentos `.Rmd`.
+
+Incluye el ajuste correcto del YAML, el setup recomendado dentro de cada `.Rmd` y el flujo completo para proyectos reproducibles.
 
 ---
 
 ## 1. Instalación de R desde CRAN en Ubuntu
 
-Comandos usados para instalar R desde el repositorio oficial de CRAN (para Ubuntu `noble` o `jammy`):
+Para garantizar versiones actualizadas y estables, se instaló R desde el repositorio oficial de CRAN.
 
 ```bash
-# Actualizar índices
 sudo apt update -qq
-
-# Paquetes auxiliares
 sudo apt install --no-install-recommends software-properties-common dirmngr
 
-# Añadir la clave de firma de CRAN (Michael Rutter)
-# Para verificar: gpg --show-keys /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc
-# Fingerprint: E298A3A825C0D65DFD57CBB651716619E084DAB9
+# Añadir clave de firma
 wget -qO- https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc \
   | sudo tee -a /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc
 
-# Añadir el repo de CRAN (lsb_release ajusta a noble / jammy / etc.)
+# Añadir el repositorio para noble/jammy
 sudo add-apt-repository "deb https://cloud.r-project.org/bin/linux/ubuntu $(lsb_release -cs)-cran40/"
 
-# Instalar R base
+# Instalar R
 sudo apt install --no-install-recommends r-base
 ```
 
 ---
 
-## 2. Paquetes del sistema (Ubuntu) necesarios para compilar librerías de R
+## 2. Dependencias del sistema necesarias para compilar paquetes de R
 
-Para que ciertos paquetes de R (xml2, stringi, httpgd, plotly, curl, etc.) puedan compilarse correctamente, se instalaron estos paquetes de sistema:
+Estas bibliotecas aseguran que paquetes como `xml2`, `httpgd`, `curl`, `plotly`, `stringi`, entre otros, puedan compilarse sin errores.
 
 ```bash
 sudo apt install \
@@ -48,28 +45,18 @@ sudo apt install \
   build-essential
 ```
 
-> Estos cubren la mayoría de dependencias nativas típicas de paquetes R modernos (gráficos, texto, redes, etc.).
-
 ---
 
-## 3. Extensiones de VS Code usadas
+## 3. Extensiones de VS Code recomendadas
 
-En VS Code se instalaron (o se recomendaron) las siguientes extensiones relacionadas con R:
+### Extensiones principales:
 
-* **R** (Ikuyadeu / REditorSupport)
+* **R (REditorSupport)** — ejecución de código, plots, terminal integrada.
+* **R LSP Client** — autocompletado avanzado mediante `languageserver`.
+* **R Debugger** — depuración paso a paso.
+* **Quarto** (opcional pero recomendado) — soporte moderno para `.qmd` y `.Rmd`.
 
-  * Integración con R, ejecución de código, Session Watcher, panel de plots.
-* **R LSP Client** (a veces incluida en la propia extensión de R)
-
-  * Autocompletado avanzado, navegación, info de funciones.
-* **R Debugger**
-
-  * Permite breakpoints, step-into, step-over, inspección de variables.
-* **Quarto** (opcional pero recomendable)
-
-  * Soporte moderno para `.Rmd` / `.qmd`, render de documentos, notebooks, etc.
-
-Configuración recomendada en `settings.json` (VS Code):
+### Configuración sugerida en `settings.json`:
 
 ```json
 {
@@ -81,215 +68,147 @@ Configuración recomendada en `settings.json` (VS Code):
 
 ---
 
-## 4. Gestión de entornos con `renv` (equivalente a venv en Python)
+## 4. Gestión de entornos con renv
 
-### 4.1. Instalación global de `renv`
+`renv` permite aislar las librerías por proyecto, garantizando reproducibilidad.
 
-En una sesión de R cualquiera:
+### 4.1 Instalación global
 
 ```r
 install.packages("renv")
 ```
 
-### 4.2. Inicializar un proyecto con `renv`
+### 4.2 Inicializar un proyecto
 
-Dentro de la carpeta del proyecto (por ejemplo `~/proyects/modela`):
-
-```bash
-cd ~/proyects/modela
-R
-```
-
-En R:
+Desde la carpeta del proyecto:
 
 ```r
-renv::init()      # crea renv/, renv.lock y configura la librería de proyecto
-renv::activate()  # activa el entorno del proyecto
+renv::init()      # crea renv/, renv.lock
+env::activate()   # activa el entorno del proyecto
 ```
 
-### 4.3. Comandos clave de `renv`
+### 4.3 Comandos esenciales
 
-* Instalar paquetes dentro del proyecto:
+```r
+renv::install("paquete")     # instala dentro del proyecto
+renv::snapshot()             # guarda estado actual
+renv::restore()              # reconstruye el entorno desde renv.lock
+```
 
-  ```r
-  renv::install("nombre_paquete")
-  ```
+---
 
-* Guardar el estado actual en `renv.lock`:
+## 5. Paquetes instalados para integrar VS Code + R
 
-  ```r
-  renv::snapshot()
-  ```
+### 5.1 Lenguaje y autocompletado
 
-* Restaurar la librería del proyecto a partir del lockfile (por ejemplo, en otra máquina):
+```r
+renv::install("languageserver")
+renv::install("jsonlite")
+renv::install("rlang")
+```
+
+### 5.2 Visualización
+
+```r
+renv::install("ggplot2")
+renv::install("dplyr")
+renv::install("plotly")
+```
+
+### 5.3 Servidor gráfico httpgd (opcional)
+
+```r
+renv::install(
+  "httpgd",
+  repos = c(
+    "https://community.r-multiverse.org",
+    "https://cloud.r-project.org"
+  )
+)
+```
+
+### 5.4 Soporte para R Markdown
+
+```r
+renv::install("rmarkdown")
+renv::install("yaml")
+renv::install("knitr")
+```
+
+---
+
+## 6. Uso de R Markdown en un proyecto con renv
+
+Para evitar errores en VS Code al renderizar `.Rmd`, cada documento debe iniciar con **un YAML válido sin espacios antes del `---`**.
+
+### Ejemplo correcto:
+
+```yaml
+---
+title: "Título del Documento"
+output: html_document
+---
+```
+
+### Chunk de setup recomendado
+
+````r
+```{r setup, include=FALSE}
+library(renv)
+renv::load()   # asegura que VS Code use el entorno del proyecto
+````
+
+````
+
+Esto evita problemas comunes:
+
+- "Previewing documents requires the {rmarkdown} package"
+- VS Code usando la librería global en lugar de la de `renv`
+- Paquetes faltantes dentro del proyecto
+
+---
+
+## 7. Flujo recomendado de trabajo en un proyecto
+
+1. Crear la carpeta del proyecto.
+2. Ejecutar `renv::init()`.
+3. Instalar paquetes necesarios:
+   ```r
+   renv::install(c(
+     "languageserver", "jsonlite", "rlang",
+     "ggplot2", "dplyr", "rmarkdown", "yaml", "plotly"
+   ))
+````
+
+4. Guardar el estado con `renv::snapshot()`.
+5. Crear un archivo `.Rmd` con el YAML correcto y el setup.
+6. Renderizar desde VS Code o mediante:
+
+   ```r
+   rmarkdown::render("archivo.Rmd")
+   ```
+7. Visualizar la salida HTML/PDF.
+
+---
+
+## 8. Recordatorios importantes
+
+* Los paquetes **solo deben instalarse con renv dentro del proyecto**.
+
+* `renv::load()` en el setup del `.Rmd` garantiza que VS Code use el entorno correcto.
+
+* Si VS Code muestra errores de paquetes faltantes, ejecutar:
 
   ```r
   renv::restore()
   ```
 
----
-
-## 5. Paquetes de R instalados para integrar bien con VS Code
-
-### 5.1. Núcleo del sistema de entornos
-
-* `renv` – gestión de entornos por proyecto.
-
-### 5.2. Integración con VS Code
-
-* `languageserver`
-  Autocompletado, navegación, diagnósticos (usado por R LSP Client).
+* Para verificar qué librerías está usando VS Code:
 
   ```r
-  renv::install("languageserver")
-  ```
-
-* `jsonlite` y `rlang`
-  Requeridos por **VSCode R Session Watcher**.
-
-  ```r
-  renv::install("jsonlite")
-  renv::install("rlang")
-  ```
-
-* (Opcional) `lintr`
-  Para linting / análisis estático de código R.
-
-  ```r
-  renv::install("lintr")
-  ```
-
-### 5.3. Gráficos y visualización
-
-* `ggplot2`
-  Gráficos estáticos elegantes.
-
-  ```r
-  renv::install("ggplot2")
-  ```
-
-* `dplyr`
-  Manipulación de datos (pipes, verbos tipo `filter`, `select`, etc.).
-
-  ```r
-  renv::install("dplyr")
-  ```
-
-* (Opcional) `plotly`
-  Gráficos interactivos (usa `htmlwidgets`).
-
-  ```r
-  renv::install("plotly")
-  ```
-
-* (Opcional / avanzado) `httpgd`
-  Servidor gráfico para mostrar plots (incluyendo algunos htmlwidgets) en el panel de VS Code.
-
-  ```r
-  renv::install(
-    "httpgd",
-    repos = c(
-      "https://community.r-multiverse.org",
-      "https://cloud.r-project.org"
-    )
-  )
-  ```
-
-  > Para `httpgd` fueron necesarios paquetes del sistema como `libcairo2-dev`, `libfontconfig1-dev`, `libfreetype6-dev`.
-
-### 5.4. R Markdown / Quarto
-
-* `rmarkdown`
-  Motor para `.Rmd`, usado por `rmarkdown::render()` y por el knit/preview desde VS Code.
-
-  ```r
-  renv::install("rmarkdown")
-  ```
-
-* `yaml`
-  Necesario para leer la cabecera YAML de los `.Rmd`.
-
-  ```r
-  renv::install("yaml")
-  ```
-
-* `knitr`
-  Se instala como dependencia de `rmarkdown` y se usa para los chunks de código.
-
-  ```r
-  # normalmente no hace falta instalarlo aparte
-  renv::install("knitr")
+  .libPaths()
   ```
 
 ---
 
-## 6. Ejemplo de flujo de trabajo en un proyecto
-
-1. **Crear carpeta de proyecto**
-
-   ```bash
-   mkdir -p ~/proyects/modela
-   cd ~/proyects/modela
-   ```
-
-2. **Inicializar `renv`**
-
-   ```r
-   renv::init()
-   ```
-
-3. **Instalar paquetes necesarios para el proyecto**
-
-   ```r
-   renv::install(c(
-     "languageserver",
-     "jsonlite",
-     "rlang",
-     "ggplot2",
-     "dplyr",
-     "rmarkdown",
-     "yaml",
-     "plotly"   # opcional
-   ))
-   ```
-
-4. **Guardar el estado en `renv.lock`**
-
-   ```r
-   renv::snapshot()
-   ```
-
-5. **Crear un archivo `helloworld.Rmd` o `prueba.Rmd`** con chunks de prueba (texto + código + gráficos).
-
-6. **Renderizar el `.Rmd`**
-
-   * Desde R:
-
-     ```r
-     rmarkdown::render("helloworld.Rmd")
-     ```
-
-   * O desde VS Code con el comando *Knit/Render*.
-
-7. **Abrir el HTML generado** (`helloworld.html`) en el navegador o en el preview de VS Code para ver:
-
-   * Salida de texto
-   * Gráficos de `ggplot2`
-   * Gráficos interactivos de `plotly`
-   * Tablas generadas con `dplyr`
-
----
-
-## 7. Recordatorio general
-
-* Todo lo que se instale con `renv::install()` queda **aislado por proyecto**.
-* `renv::restore()` reconstruye el entorno usando `renv.lock`.
-* VS Code, al hacer knit/preview, utiliza el entorno del proyecto (por eso era clave tener `rmarkdown`, `yaml`, etc. dentro del `renv`).
-
-Con todo esto ya tienes un **stack completo**:
-
-* Ubuntu + R (última versión desde CRAN)
-* Librerías de sistema para compilar paquetes de R sin problemas
-* VS Code con extensiones de R + LSP + Debugger + (opcional) Quarto
-* Entornos reproducibles con `renv`
-* Soporte para R Markdown, ggplot2, plotly y análisis de datos reproducibles.
+Con esta configuración tienes un entorno de trabajo estable, reproducible y completamente integrado con VS Code, ideal para análisis de datos, visualización y generación de documentos técnicos con R Markdown.

@@ -1,0 +1,161 @@
+---
+title: "Tarea 1 - R Básico"
+output:
+    html_document: default
+    pdf_document: default
+---
+```{r setup, include=FALSE}
+library(renv)
+renv::load()
+```
+
+# 1. Arreglo aleatorio con colores primarios
+¿Generar un arreglo aleatorio de 250 elementos con los colores primarios y contabilizar cuantos hay de cada color? (utilizar seed = 123)
+
+```{r}
+set.seed(123)
+colores <- c("rojo", "azul", "amarillo")
+vec <- sample(colores, 250, replace = TRUE)
+table(vec)
+```
+
+# 2. Desviación estándar entre 40 y 70 filtrando >55 y <64
+Dado un arreglo de 120000 elementos de números enteros entre 40 y 70, ¿Cuál sería la desviación estándar de aquellos números que son mayores a 55 y menores a 64? (utilizar seed = 123 )
+
+```{r}
+set.seed(123)
+v <- sample(40:70, 120000, replace = TRUE)
+sd(v[v > 55 & v < 64])
+```
+
+# 3. Suma de vectores
+Sabemos que para sumar vectores estos deben tener la misma longitud. Sin embargo, R trabaja de manera distinta. Defina los vectores x = (1, 2, 3, 4, 5, 6), y = (7, 8), z = (9, 10, 11, 12).
+
+Calcula:
+- x + x
+- x + y
+
+```{r}
+x <- c(1, 2, 3, 4, 5, 6)
+y <- c(7, 8)
+z <- c(9, 10, 11, 12)
+
+# i. x + x
+x + x
+
+# ii. x + y
+x + y
+```
+
+# 4. Lista y eliminación de elementos
+Si b <- list(a=1:10, c=“Hola”, d=“XX”), escriba una expresión en R que devuelva todos los elementos de la lista excepto los elementos 2,4,6,7,8 del vector a.
+
+```{r}
+b <- list(a = 1:10, c = "Hola", d = "XX")
+# elementos excepto 2,4,6,7,8
+b$a[-c(2, 4, 6, 7, 8)]
+```
+
+# 5. Conteo de alumnos por año
+Suponga que se almacena en una variable un arreglo con todos los números de carnet de los estudiantes de la Escuela de Ciencias y Sistemas en forma de string, los carnets tienen al inicio cuatro caracteres que identifican el año en el que la persona entró a la universidad, por ejemplo: 201900452 hacer referencia a una persona que ingreso en el año 2019, 200600987 hace referencia a una persona que ingreso que el año 2006, a. ¿Cómo haría para contar la cantidad de alumnos por año?
+
+```{r}
+carnets <- c("201900452", "200600987", "201800123", "200600222", "201900999")
+anios <- substr(carnets, 1, 4)
+table(anios)
+```
+
+# 6. Dataset flights
+Utilizando el dataset flights de la librería nycflights23 (recordando: dataset<- flights),
+realizar lo siguiente:
+- Mostrar una gráfica de barras de manera decreciente con la cantidad de vuelo por
+aerolínea (columna “carrier”)
+- Mostrar una gráfica de líneas de cantidad de vuelos por mes (columna “month”).
+
+```{r}
+library(nycflights13)
+dataset <- flights
+```
+
+
+## 6a. Gráfica de barras por aerolínea
+
+```{r}
+conteo <- table(dataset$carrier)
+conteo <- sort(conteo, decreasing = TRUE)
+barplot(conteo, main = "Vuelos por aerolínea", las = 2)
+```
+
+## 6b. Gráfica de líneas por mes
+
+```{r}
+conteo_mes <- table(dataset$month)
+plot(conteo_mes, type = "l", main = "Vuelos por mes", xlab = "Mes", ylab = "Cantidad de vuelos")
+```
+
+# Parte 2
+
+# Ejercicio 1: Dos dados
+
+Lanza dos dados justos. Define el espacio muestral y calcula las siguientes probabilidades:
+- Que la suma sea 7.
+- Que ambos dados muestren el mismo número.
+- Que la suma sea 7 o los dados muestren el mismo número.
+
+
+```{r}
+dado <- 1:6
+espacio <- expand.grid(d1 = dado, d2 = dado)
+
+prob_A <- mean(espacio$d1 + espacio$d2 == 7)
+prob_B <- mean(espacio$d1 == espacio$d2)
+prob_C <- mean((espacio$d1 + espacio$d2 == 7) | (espacio$d1 == espacio$d2))
+
+prob_A; prob_B; prob_C
+```
+
+# Ejercicio 2: Tres monedas
+
+Lanza tres monedas justas. Simula este experimento 1000 veces (utilizar seed = 202512) y calcula:
+- La probabilidad de que salgan exactamente dos caras.
+- La probabilidad de que al menos una sea sello.
+- La probabilidad de que todas sean iguales.
+
+```{r}
+set.seed(202512)
+lanzamientos <- replicate(1000, sample(c("C","S"), 3, replace = TRUE))
+lanzamientos <- t(lanzamientos)
+
+prob_2_caras <- mean(rowSums(lanzamientos == "C") == 2)
+prob_al_menos_un_sello <- mean(rowSums(lanzamientos == "S") >= 1)
+prob_todas_iguales <- mean(rowSums(lanzamientos == "C") == 3 | rowSums(lanzamientos == "S") == 3)
+
+prob_2_caras; prob_al_menos_un_sello; prob_todas_iguales
+```
+
+# Ejercicio 3: Baraja estándar
+
+ Se extrae una carta de una baraja estándar (52 cartas). Calcular:
+- La carta es de corazón.
+- La carta es una figura (J, Q o K).
+- ¿Son independientes los eventos A y B?
+
+```{r}
+palos <- c("corazon", "diamante", "trebol", "espada")
+numeros <- c(2:10, "J", "Q", "K", "A")
+
+baraja <- expand.grid(numero = numeros, palo = palos)
+
+prob_corazon <- mean(baraja$palo == "corazon")
+prob_figura <- mean(baraja$numero %in% c("J", "Q", "K"))
+prob_inter <- mean(baraja$palo == "corazon" & baraja$numero %in% c("J", "Q", "K"))
+prod_probs <- prob_corazon * prob_figura
+
+list(
+  prob_corazon = prob_corazon,
+  prob_figura = prob_figura,
+  prob_interseccion = prob_inter,
+  producto = prod_probs,
+  son_independientes = prob_inter == prod_probs
+)
+```
