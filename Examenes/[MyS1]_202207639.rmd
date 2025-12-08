@@ -19,7 +19,7 @@ students <- read.csv("Examenes/StudentsPerformance.csv", stringsAsFactors = FALS
 names(students)
 ```
 
-# Realizar las filtraciones segun mi numero de carnet 202207639
+# filtraciones segun mi numero de carnet 202207639
 #   - lunch => "free/reduced"
 #   - gender => "male"
 #   - race/ethnicity => "group D"
