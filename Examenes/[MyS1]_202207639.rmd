@@ -8,61 +8,101 @@ output:
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-## Carga de los datos
-
+# Cargar datos del archivo CSV
 ```{r}
-students <- read.csv("StudentsPerformance.csv", stringsAsFactors = FALSE)
-names(students)
+students <- read.csv("Examenes/StudentsPerformance.csv", stringsAsFactors = FALSE)
 ```
 
-## Filtro por mi terminacion de carnet (9)
+# Ejercicio 1
+
+## filtraciones segun mi numero de carnet 202207639
+##   - lunch => "free/reduced"
+##   - gender => "male"
+##   - race/ethnicity => "group D"
+
+```{r}
+sub_data <- subset(
+    students,
+    lunch == "free/reduced" &
+    gender == "male" &
+    race.ethnicity == "group D"
+)
+```
+## Calcular promedios
+```{r}
+mean_math <- mean(sub_data$math.score)
+mean_reading <- mean(sub_data$reading.score)
+mean_writing <- mean(sub_data$writing.score)
+
+mean_math
+mean_reading
+mean_writing
+```
+
+## Ejercicio 2
+
+## filtraciones segun mi numero de carnet 202207639
+##  - gender => "male"
+## - race/ethnicity => "group D"
 
 ```{r}
 sub_data <- subset(
   students,
-  gender == "male" &
-  race.ethnicity == "group D"
+  gender == "male" & race.ethnicity == "group D"
 )
 ```
 
-# 1) Promedio general en math
+# Promedio general en math
 
 ```{r}
 prom_math <- mean(sub_data$math.score)
-prom_math
 ```
 
-# 2) Educación parental y promedio en math
+# Educación parental y promedio en math
 
 ```{r}
 edu_math <- aggregate(math.score ~ parental.level.of.education, data = sub_data, mean)
+```
+
+# Resultados de math
+```{r}
+prom_math
 edu_math
 ```
 
-# 3) Promedio general en reading
+# Promedio general en reading
 
 ```{r}
 prom_read <- mean(sub_data$reading.score)
-prom_read
 ```
 
-# 4) Educación parental y promedio en reading
+# Educación parental y promedio en reading
 
 ```{r}
 edu_read <- aggregate(reading.score ~ parental.level.of.education, data = sub_data, mean)
+```
+
+# Resultados de reading
+```{r}
+prom_read
 edu_read
 ```
 
-# 5) Promedio general en writing
+
+# Promedio general en writing
 
 ```{r}
 prom_write <- mean(sub_data$writing.score)
-prom_write
 ```
 
-# 6) Educación parental y promedio en writing
+# Educación parental y promedio en writing
 
 ```{r}
 edu_write <- aggregate(writing.score ~ parental.level.of.education, data = sub_data, mean)
+```
+
+# Resultados de writing
+```{r}
+prom_write
 edu_write
 ```
