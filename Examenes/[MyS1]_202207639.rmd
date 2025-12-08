@@ -1,7 +1,8 @@
 ---
+
 title: "Examen 1 - R Básico"
 output:
-    html_document: default
+html_document: default
 ---
 
 ```{r setup, include=FALSE}
@@ -9,16 +10,17 @@ knitr::opts_chunk$set(echo = TRUE)
 ```
 
 # Cargar datos del archivo CSV
+
 ```{r}
-students <- read.csv("Examenes/StudentsPerformance.csv", stringsAsFactors = FALSE)
+students <- read.csv(file.choose())
 ```
 
-# Ejercicio 1
+# Ejercicio 10
 
-## filtraciones segun mi numero de carnet 202207639
-##   - lunch => "free/reduced"
-##   - gender => "male"
-##   - race/ethnicity => "group D"
+## Filtraciones según mi número de carnet 202207639
+- lunch => "free/reduced"
+- gender => "male"
+- race/ethnicity => "group D"
 
 ```{r}
 sub_data <- subset(
@@ -28,81 +30,127 @@ sub_data <- subset(
     race.ethnicity == "group D"
 )
 ```
-## Calcular promedios
-```{r}
-mean_math <- mean(sub_data$math.score)
-mean_reading <- mean(sub_data$reading.score)
-mean_writing <- mean(sub_data$writing.score)
 
+```{r}
+mean_math <- mean(sub_data$math.score, na.rm = TRUE)
+mean_reading <- mean(sub_data$reading.score, na.rm = TRUE)
+mean_writing <- mean(sub_data$writing.score, na.rm = TRUE)
+
+# Mostrar promedios
 mean_math
 mean_reading
 mean_writing
 ```
 
-## Ejercicio 2
+# Ejercicio 11
 
-## filtraciones segun mi numero de carnet 202207639
-##  - gender => "male"
-## - race/ethnicity => "group D"
+## Filtraciones según mi número de carnet 202207639
+- gender => "male"
+- race/ethnicity => "group D"
 
 ```{r}
 sub_data <- subset(
-  students,
-  gender == "male" & race.ethnicity == "group D"
+    students,
+    gender == "male" & race.ethnicity == "group D"
 )
 ```
 
-# Promedio general en math
-
 ```{r}
-prom_math <- mean(sub_data$math.score)
+mean_math <- mean(sub_data$math.score, na.rm = TRUE)
+mean_math
 ```
 
-# Educación parental y promedio en math
-
 ```{r}
-edu_math <- aggregate(math.score ~ parental.level.of.education, data = sub_data, mean)
-```
-
-# Resultados de math
-```{r}
-prom_math
+edu_math <- sub_data %>%
+    group_by(parental.level.of.education) %>%
+    summarise(math_mean = mean(math.score, na.rm = TRUE)) %>%
+    arrange(desc(math_mean))
 edu_math
 ```
 
-# Promedio general en reading
-
 ```{r}
-prom_read <- mean(sub_data$reading.score)
+mean_reading <- mean(sub_data$reading.score, na.rm = TRUE)
+
+mean_reading
 ```
 
-# Educación parental y promedio en reading
 
 ```{r}
-edu_read <- aggregate(reading.score ~ parental.level.of.education, data = sub_data, mean)
-```
+edu_read <- sub_data %>%
+    group_by(parental.level.of.education) %>%
+    summarise(reading_mean = mean(reading.score, na.rm = TRUE)) %>%
+    arrange(desc(reading_mean))
 
-# Resultados de reading
-```{r}
-prom_read
 edu_read
 ```
 
-
-# Promedio general en writing
-
 ```{r}
-prom_write <- mean(sub_data$writing.score)
+mean_writing <- mean(sub_data$writing.score, na.rm = TRUE)
+
+mean_writing
 ```
 
-# Educación parental y promedio en writing
 
 ```{r}
-edu_write <- aggregate(writing.score ~ parental.level.of.education, data = sub_data, mean)
-```
+edu_write <- sub_data %>%
+    group_by(parental.level.of.education) %>%
+    summarise(writing_mean = mean(writing.score, na.rm = TRUE)) %>%
+    arrange(desc(writing_mean))
 
-# Resultados de writing
-```{r}
-prom_write
 edu_write
 ```
+
+## Ejercicio 12
+
+## Filtraciones según mi número de carnet 202207639
+
+- gender => "male"
+- race/ethnicity => "group D"
+
+```{r}
+sub_data <- subset(
+    students,
+    gender == "male" & race.ethnicity == "group D"
+)
+```
+
+```{r}
+prep_completed <- subset(
+    sub_data,
+    test.preparation.course == "completed"
+)
+math_approved_completed <- sum(prep_completed$math.score >= 60, na.rm = TRUE)
+math_approved_completed
+```
+
+
+```{r}
+reading_approved_completed <- sum(prep_completed$reading.score >= 60, na.rm = TRUE)
+reading_approved_completed
+```
+
+```{r}
+writing_approved_completed <- sum(prep_completed$writing.score >= 60, na.rm = TRUE)
+writing_approved_completed
+```
+
+```{r}
+tprep_none <- subset(
+    sub_data,
+    test.preparation.course == "none"
+)
+
+math_approved_none <- sum(tprep_none$math.score >= 60, na.rm = TRUE)
+math_approved_none
+```
+
+```{r}
+reading_approved_none <- sum(tprep_none$reading.score >= 60, na.rm = TRUE)
+reading_approved_none
+```
+
+```{r}
+writing_approved_none <- sum(tprep_none$writing.score >= 60, na.rm = TRUE)
+writing_approved_none
+```
+
