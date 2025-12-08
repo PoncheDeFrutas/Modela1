@@ -1,5 +1,4 @@
 ---
-
 title: "Examen 1 - R Básico"
 author: "Josue Guevara"
 carnet: "202207639"
@@ -9,14 +8,16 @@ html_document: default
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
+#knitr::opts_chunk$set(echo = TRUE)
+library(renv)
+renv::load()
 library(dplyr)
 ```
 
 # Cargar datos del archivo CSV
 
 ```{r}
-students <- read.csv(file.choose())
+students <- read.csv("StudentsPerformance.csv")
 ```
 
 # Ejercicio 10
