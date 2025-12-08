@@ -1,0 +1,44 @@
+---
+title: "Examen 1 - R Básico"
+output:
+    html_document: default
+---
+
+```{r setup, include=FALSE}
+library(renv)
+renv::load()
+```
+
+# Cargar datos del archivo CSV
+```{r}
+students <- read.csv("Examenes/StudentsPerformance.csv", stringsAsFactors = FALSE)
+```
+
+# Ver los nombres de las columnas
+```{r}
+names(students)
+```
+
+# Realizar las filtraciones segun mi numero de carnet 202207639
+#   - lunch => "free/reduced"
+#   - gender => "male"
+#   - race/ethnicity => "group D"
+
+```{r}
+sub_data <- subset(
+    students,
+    lunch == "free/reduced" &
+    gender == "male" &
+    race.ethnicity == "group D"
+)
+```
+# Calcular promedios
+```{r}
+mean_math <- mean(sub_data$math.score)
+mean_reading <- mean(sub_data$reading.score)
+mean_writing <- mean(sub_data$writing.score)
+
+mean_math
+mean_reading
+mean_writing
+```
