@@ -17,7 +17,7 @@ library(dplyr)
 # Cargar datos
 
 ```{r}
-tesla <- read.csv("Entrada Parcial 2.csv")
+tesla <- read.csv(file.choose())
 
 head(tesla)
 str(tesla)
