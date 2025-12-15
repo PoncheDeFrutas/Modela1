@@ -189,6 +189,11 @@ Esto evita problemas comunes:
    ```
 7. Visualizar la salida HTML/PDF.
 
+    Para PDF, asegurarse de tener LaTeX instalado y usar:
+
+    ```r
+    rmarkdown::render("archivo.Rmd", output_format = "pdf_document")
+    ```
 ---
 
 ## 8. Recordatorios importantes
