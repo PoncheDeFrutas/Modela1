@@ -1,0 +1,243 @@
+---
+title: "HT #1 - Sistema de renta de bicicletas"
+author: "Josue Guevara"
+carnet: "202207639"
+date:   "`r Sys.Date()`"
+output:
+    html_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE
+)
+```
+
+# Introducción
+
+En esta hoja de trabajo se analiza un sistema de renta de bicicletas utilizando el archivo `dataset.csv`.
+
+Variables principales:
+
+- `instant`: identificador único de entrada.
+- `dteday`: fecha de la renta.
+- `season`: 1 = primavera, 2 = verano, 3 = otoño, 4 = invierno.
+- `hr`: hora de la renta.
+- `casual`: número de usuarios no registrados.
+- `registered`: número de usuarios registrados.
+- `cnt`: número total de rentas.
+
+# Parte 1: Preparación de datos
+
+## 1.1 Carga del archivo `dataset.csv`
+
+```{r}
+datos <- read.csv("dataset.csv", header = TRUE, sep = ";")
+
+str(datos)
+head(datos)
+```
+
+## 1.2 Convertir `dteday` a formato fecha
+
+```{r}
+datos$dteday <- as.Date(datos$dteday, format = "%d/%m/%Y")
+str(datos$dteday)
+```
+
+## 1.3 Crear columnas: día, mes y año
+
+A partir de la columna `dteday` creamos tres columnas nuevas: `dia`, `mes` y `anio`.
+
+```{r}
+datos$dia  <- as.integer(format(datos$dteday, "%d"))
+datos$mes  <- as.integer(format(datos$dteday, "%m"))
+datos$anio <- as.integer(format(datos$dteday, "%Y"))
+head(datos[, c("dteday", "dia", "mes", "anio")])
+```
+
+## 1.4 Agrupación por mes y estadísticas mensuales
+
+Agrupamos por `mes` y calculamos:
+
+- Total de rentas (`cnt`).
+- Media mensual de `cnt`.
+- Desviación estándar mensual de `cnt`.
+
+Usaremos la función básica `aggregate`.
+
+```{r}
+resumen_total <- aggregate(cnt ~ mes, data = datos, FUN = sum)
+
+resumen_media <- aggregate(cnt ~ mes, data = datos, FUN = mean)
+
+resumen_sd <- aggregate(cnt ~ mes, data = datos, FUN = sd)
+
+resumen_mensual <- merge(resumen_total, resumen_media, by = "mes", suffixes = c("_total", "_media"))
+resumen_mensual <- merge(resumen_mensual, resumen_sd, by = "mes")
+
+names(resumen_mensual)[names(resumen_mensual) == "cnt"] <- "cnt_sd"
+
+resumen_mensual
+```
+
+# Parte 2: Visualización
+
+## 2.1 Histograma de la variable `cnt`
+
+Creamos un histograma para observar la distribución general del número total de rentas.
+
+```{r}
+hist(
+  datos$cnt,
+  main = "Histograma de cnt (rentas totales)",
+  xlab = "cnt (rentas)",
+  ylab = "Frecuencia",
+  col = "lightgray",
+  border = "black"
+)
+```
+
+## 2.2 Boxplot mensual (eje x: mes, eje y: cnt)
+
+Creamos un diagrama de caja para comparar la distribución de `cnt` por cada mes.
+
+```{r}
+boxplot(
+  cnt ~ mes,
+  data = datos,
+  main = "Boxplot de cnt por mes",
+  xlab = "Mes",
+  ylab = "cnt (rentas)",
+  col = "lightblue"
+)
+```
+
+# Parte 3: Estadística y Distribuciones
+
+En esta parte, trabajaremos **por mes**. Para cada mes calcularemos:
+
+1. La media y un intervalo de confianza al 95% para `cnt`.
+2. Un ajuste de distribución normal y un gráfico de densidad.
+3. Una prueba de Kolmogorov-Smirnov para evaluar el ajuste a normal.
+
+## 3.1 Media e intervalo de confianza al 95% por mes
+
+```{r}
+meses <- sort(unique(datos$mes))
+
+resultados_mes <- data.frame(
+  mes     = integer(0),
+  media   = numeric(0),
+  LI_95   = numeric(0),
+  LS_95   = numeric(0),
+  ks_pval = numeric(0)
+)
+
+for (m in meses) {
+  x <- datos$cnt[datos$mes == m]
+
+  n  <- length(x)
+  mu <- mean(x)
+  s  <- sd(x)
+
+  t_crit <- qt(0.975, df = n - 1)
+  error  <- t_crit * s / sqrt(n)
+
+  LI <- mu - error
+  LS <- mu + error
+
+  prueba_ks <- ks.test(x, "pnorm", mean = mu, sd = s)
+
+  resultados_mes <- rbind(
+    resultados_mes,
+    data.frame(
+      mes     = m,
+      media   = mu,
+      LI_95   = LI,
+      LS_95   = LS,
+      ks_pval = prueba_ks$p.value
+    )
+  )
+}
+
+resultados_mes
+```
+
+## 3.2 Gráfico de densidad y ajuste normal (por mes)
+
+Aquí haremos un ejemplo para un mes específico.
+
+```{r}
+mes_ejemplo <- 7
+
+x <- datos$cnt[datos$mes == mes_ejemplo]
+
+mu <- mean(x)
+sd_x <- sd(x)
+
+densidad <- density(x)
+
+plot(
+  densidad,
+  main = paste("Densidad de cnt para el mes", mes_ejemplo),
+  xlab = "cnt (rentas)",
+  ylab = "Densidad"
+)
+
+xs <- seq(min(x), max(x), length.out = 200)
+ys <- dnorm(xs, mean = mu, sd = sd_x)
+
+lines(xs, ys, lty = 2)
+legend(
+  "topright",
+  legend = c("Densidad datos", "Normal teórica"),
+  lty = c(1, 2),
+  bty = "n"
+)
+```
+
+## 3.3 Prueba de Kolmogorov-Smirnov
+
+La prueba de Kolmogorov-Smirnov ya se calculó dentro del ciclo anterior (columna `ks_pval`).
+
+```{r}
+resultados_mes[, c("mes", "ks_pval")]
+```
+
+Interpretación básica del p-value:
+
+- Si el p-value es pequeño (por ejemplo, menor a 0.05), hay evidencia para **rechazar** la hipótesis de que los datos provienen de una distribución normal.
+- Si el p-value es grande, **no** hay evidencia suficiente para rechazar la normalidad (es decir, podría ser razonable suponer normalidad).
+
+# Respuestas a las preguntas finales
+
+A partir de los resultados obtenidos, responde en texto (puedes completar las frases con tus propios valores):
+
+## (a) ¿Qué mes tiene mayor promedio de renta?
+
+```{r}
+dice_mayor_media <- resultados_mes[which.max(resultados_mes$media), ]
+dice_mayor_media
+```
+
+**Respuesta:**
+
+El mes con mayor promedio de renta es el mes `r dice_mayor_media$mes`, con una media aproximada de `r round(dice_mayor_media$media, 2)` rentas.
+
+## (b) ¿Qué distribución parece ajustarse mejor?
+
+En este trabajo probamos un ajuste a la **distribución normal** para cada mes.
+
+En el análisis se probó un ajuste con la distribución normal para la variable cnt en cada mes.
+Sin embargo, al comparar las gráficas de densidad con la curva normal teórica y revisar los valores del p-value de la prueba de Kolmogorov-Smirnov, se observa que todos los p-values son muy pequeños (<< 0.05), lo que indica que la normal no se ajusta bien a los datos en ningún mes.
+Además, las distribuciones empíricas de cnt son asimétricas hacia la derecha (cola larga), mientras que la normal es simétrica
+
+## (c) ¿Es razonable asumir normalidad?
+
+No es razonable asumir normalidad para la variable cnt.
+En todos los meses, los p-values de la prueba de Kolmogorov-Smirnov son menores a 0.05, por lo que se rechaza la hipótesis nula de normalidad en cada caso.
+Esto coincide con los histogramas y las gráficas de densidad, donde se observa una distribución asimétrica y con cola hacia valores altos de cnt, diferente a la forma simétrica de una normal.
+En conclusión, con la evidencia de las pruebas y de los gráficos, no es adecuado modelar cnt como una variable normal.

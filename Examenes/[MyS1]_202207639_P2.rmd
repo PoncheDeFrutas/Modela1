@@ -1,0 +1,119 @@
+---
+title: "Parcial 2 - R Básico"
+author: "Josue Guevara"
+carnet: "202207639"
+date: "`r Sys.Date()`"
+output:
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+# knitr::opts_chunk$set(echo = TRUE)
+library(renv)
+renv::load()
+library(dplyr)
+```
+
+# Cargar datos
+
+```{r}
+tesla <- read.csv("Entrada Parcial 2.csv")
+
+head(tesla)
+str(tesla)
+```
+
+# Filtraciones según mi número de carnet 202207639
+- Model = **Model X**
+- Region = **Asia**
+
+```{r}
+sub_data <- subset(
+    tesla,
+    Model == "Model X" & Region == "Asia"
+)
+```
+
+# Pregunta 11
+
+## 1) ¿Cuál es el promedio de entregas (Estimated_Deliveries)?
+
+```{r}
+resp1 <- mean(sub_data$Estimated_Deliveries, na.rm = TRUE)
+resp1
+```
+
+## 2) ¿Mayor cantidad de CO₂ ahorrado (CO2_Saved_tons) en 2022?
+
+```{r}
+data_2022 <- subset(sub_data, Year == 2022)
+
+resp2 <- max(data_2022$CO2_Saved_tons, na.rm = TRUE)
+mes_resp2 <- data_2022$Month[which.max(data_2022$CO2_Saved_tons)]
+
+resp2
+mes_resp2
+```
+
+## 3) ¿Mayor promedio del rango (Range_km) por tipo de fuente (Source_Type)?
+
+```{r}
+range_by_source <- sub_data %>%
+    group_by(Source_Type) %>%
+    summarise(range_prom = mean(Range_km, na.rm = TRUE)) %>%
+    arrange(desc(range_prom))
+
+range_by_source
+
+resp3 <- range_by_source$range_prom[1]
+resp4 <- as.character(range_by_source$Source_Type[1])
+
+resp3
+resp4
+```
+
+## 4) ¿Mayor precio promedio (Avg_Price_USD) en el año 2023?
+
+```{r}
+data_2023 <- subset(sub_data, Year == 2023)
+
+resp5 <- max(data_2023$Avg_Price_USD, na.rm = TRUE)
+mes_resp5 <- data_2023$Month[which.max(data_2023$Avg_Price_USD)]
+
+resp5
+mes_resp5
+```
+
+## 5) ¿Mayor ahorro en promedio de CO₂ por unidad producida (utilizar 3 decimales)?
+
+```{r}
+sub_data$co2_por_unidad <- sub_data$CO2_Saved_tons / sub_data$Production_Units
+
+co2_year <- sub_data %>%
+    group_by(Year) %>%
+    summarise(co2_prom_por_unidad = mean(co2_por_unidad, na.rm = TRUE)) %>%
+    arrange(desc(co2_prom_por_unidad))
+
+co2_year
+
+resp6 <- round(co2_year$co2_prom_por_unidad[1], 3)
+resp6
+```
+
+## 6) ¿Mayor cantidad de estaciones en promedio por mes?
+
+```{r}
+stations_by_month <- sub_data %>%
+    group_by(Month) %>%
+    summarise(estaciones_prom = mean(Charging_Stations, na.rm = TRUE)) %>%
+    arrange(desc(estaciones_prom))
+
+stations_by_month
+
+resp7 <- stations_by_month$estaciones_prom[1]
+resp8 <- stations_by_month$Month[1]
+
+resp7
+resp8
+```
+

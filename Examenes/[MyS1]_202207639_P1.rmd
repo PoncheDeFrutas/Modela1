@@ -1,5 +1,5 @@
 ---
-title: "Examen 1 - R Básico"
+title: "Parcial 1 - R Básico"
 author: "Josue Guevara"
 carnet: "202207639"
 date: "`r Sys.Date()`"
