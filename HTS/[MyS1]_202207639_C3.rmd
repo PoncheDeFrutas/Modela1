@@ -1,0 +1,159 @@
+---
+title: "Corto #3 - Rendimiento académico"
+author: "Josue Guevara"
+carnet: "202207639"
+date: "`r Sys.Date()`"
+output:
+    html_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  message = FALSE,
+  warning = FALSE,
+  fig.path = "figures/"
+)
+```
+
+# Introducción
+
+# 1. Preparación y transformación
+
+```{r}
+students <- read.csv("student_habits_performance.csv", stringsAsFactors = FALSE)
+
+numeric_cols <- c(
+  "age", "study_hours_per_day", "social_media_hours", "netflix_hours",
+  "attendance_percentage", "sleep_hours", "exercise_frequency",
+  "mental_health_rating", "exam_score"
+)
+
+students[numeric_cols] <- lapply(students[numeric_cols], as.numeric)
+
+head(students)
+```
+
+## 1.1 Transformación cíclica
+
+```{r}
+periodic_transform <- function(x, period, prefix) {
+  data.frame(
+    setNames(
+      list(
+        sin(2 * pi * x / period),
+        cos(2 * pi * x / period)
+      ),
+      paste0(prefix, c("_sin", "_cos"))
+    )
+  )
+}
+
+students <- cbind(
+  students,
+  periodic_transform(students$exercise_frequency, 7, "exercise"),
+  periodic_transform(students$sleep_hours, 24, "sleep")
+)
+
+head(students[, c("exercise_frequency", "exercise_sin", "exercise_cos",
+                  "sleep_hours", "sleep_sin", "sleep_cos")])
+```
+
+## 1.2 Agrupación de horas en rangos
+
+```{r}
+clasificar_horas <- function(x) {
+  cut(
+    x,
+    breaks = c(-Inf, 2, 5, Inf),
+    labels = c("moderado", "medio", "elevado"),
+    right = TRUE
+  )
+}
+
+students$social_media_level <- clasificar_horas(students$social_media_hours)
+students$netflix_level      <- clasificar_horas(students$netflix_hours)
+students$study_hours_level  <- clasificar_horas(students$study_hours_per_day)
+
+summary(students[, c("social_media_level", "netflix_level", "study_hours_level")])
+```
+
+## 1.3 Codificación one-hot
+
+```{r}
+categorical_cols <- c(
+  "gender",
+  "part_time_job",
+  "diet_quality",
+  "parental_education_level",
+  "internet_quality",
+  "extracurricular_participation",
+  "social_media_level",
+  "netflix_level",
+  "study_hours_level"
+)
+
+students[categorical_cols] <- lapply(students[categorical_cols], factor)
+
+predictors <- subset(students, select = -c(student_id, exam_score))
+design_matrix <- model.matrix(~ . - 1, data = predictors)
+
+datos_modelo <- data.frame(
+  exam_score = students$exam_score,
+  design_matrix
+)
+
+dim(design_matrix)
+```
+
+# 2. Ajuste del modelo
+
+## 2.1 Variables con mayor correlación
+
+```{r}
+correlaciones <- cor(design_matrix, students$exam_score)
+top_indices <- order(abs(correlaciones[, 1]), decreasing = TRUE)
+top_vars <- rownames(correlaciones)[top_indices][1:10]
+
+top_cor <- data.frame(
+  variable = top_vars,
+  correlacion = correlaciones[top_vars, 1]
+)
+
+top_cor
+```
+
+## 2.2 Modelo de regresión lineal
+
+```{r}
+datos_top <- data.frame(
+  exam_score = students$exam_score,
+  design_matrix[, top_vars, drop = FALSE]
+)
+
+modelo <- lm(exam_score ~ ., data = datos_top)
+summary(modelo)
+```
+
+# 3. Diagnóstico visual
+
+```{r}
+residuos <- resid(modelo)
+ajustados <- fitted(modelo)
+```
+
+```{r}
+plot(
+  ajustados, residuos,
+  main = "Residuos vs. valores ajustados",
+  xlab = "Valores ajustados",
+  ylab = "Residuos",
+  col = "steelblue", pch = 19
+)
+abline(h = 0, col = "red", lty = 2)
+```
+
+```{r}
+qqnorm(residuos, main = "QQ-plot de residuos")
+qqline(residuos, col = "red", lty = 2)
+```
