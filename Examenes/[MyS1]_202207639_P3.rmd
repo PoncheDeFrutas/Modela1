@@ -1,0 +1,273 @@
+---
+title: "Parcial 3 - R Básico"
+author: "Josue Guevara"
+carnet: "202207639"
+date: "`r Sys.Date()`"
+output:
+    pdf_document:
+      latex_engine: xelatex
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.path = "figures/"
+)
+
+#library(renv)
+#renv::load()
+
+library(dplyr)
+library(ggplot2)
+library(caret)
+```
+
+# Cargar dataset
+
+```{r}
+df <- read.csv("Examenes/medical_cost_prediction_dataset.csv")
+head(df)
+str(df)
+```
+
+# Columnas numéricas y densidades
+
+```{r}
+num_cols <- names(df)[sapply(df, is.numeric)]
+num_cols
+```
+
+```{r}
+num_long <- df %>%
+  select(all_of(num_cols)) %>%
+  tidyr::pivot_longer(cols = everything(), names_to = "variable", values_to = "value")
+
+ggplot(num_long, aes(x = value)) +
+  geom_density() +
+  facet_wrap(~ variable, scales = "free") +
+  theme_minimal()
+```
+
+## Respuestas (según las densidades)
+
+```{r}
+resp1_p11 <- "bmi"
+resp2_p11 <- "age, daily_steps, previous_year_cost, sleep_hours, stress_level"
+
+resp1_p11
+resp2_p11
+```
+
+# Preparar datos (One-Hot Encoding)
+
+```{r}
+df2 <- df
+
+df2 <- df2 %>%
+  mutate(across(where(is.character), as.factor))
+
+dummies <- caret::dummyVars(annual_medical_cost ~ ., data = df2, fullRank = TRUE)
+X_all   <- predict(dummies, newdata = df2) %>% as.data.frame()
+colnames(X_all) <- make.names(colnames(X_all))
+
+final_df <- X_all
+final_df$annual_medical_cost <- df2$annual_medical_cost
+
+str(final_df)
+```
+
+# Partición de datos
+
+```{r}
+set.seed(2025)
+train_index <- createDataPartition(final_df$annual_medical_cost, p = 0.6, list = FALSE)
+train_df <- final_df[train_index, ]
+temp_df  <- final_df[-train_index, ]
+
+valid_index <- createDataPartition(temp_df$annual_medical_cost, p = 0.5, list = FALSE)
+valid_df <- temp_df[valid_index, ]
+test_df  <- temp_df[-valid_index, ]
+
+c(nrow(train_df), nrow(valid_df), nrow(test_df))
+```
+
+# Correlaciones con el objetivo
+```{r}
+predictors <- setdiff(names(train_df), "annual_medical_cost")
+cor_vals <- sapply(predictors, function(v) cor(train_df[[v]], train_df$annual_medical_cost))
+
+order_abs <- names(sort(abs(cor_vals), decreasing = TRUE))
+
+min_corr_name <- names(which.min(cor_vals))
+min_corr_val  <- min(cor_vals)
+
+max_corr_name <- names(which.max(cor_vals))
+max_corr_val  <- max(cor_vals)
+
+min_abs_name <- names(which.min(abs(cor_vals)))
+min_abs_val  <- cor_vals[min_abs_name]
+
+round(min_corr_val, 2)
+round(max_corr_val, 2)
+round(min_abs_val, 2)
+```
+
+# Respuestas de correlación
+```{r}
+resp3_p11 <- paste0(min_corr_name, " (", round(min_corr_val, 2), ")")
+
+resp4_p11 <- paste0(max_corr_name, " (", round(max_corr_val, 2), ")")
+
+resp5_p11 <- paste0(min_abs_name, " (", round(min_abs_val, 2), ")")
+
+resp3_p11
+resp4_p11
+resp5_p11
+```
+
+# Modelos incrementales
+```{r}
+metric_table <- data.frame(
+  k = integer(),
+  vars = character(),
+  R2 = numeric(),
+  RMSE = numeric(),
+  MAE = numeric(),
+  stringsAsFactors = FALSE
+)
+
+y_val <- valid_df$annual_medical_cost
+
+for(k in 1:length(order_abs)){
+  vars_k <- order_abs[1:k]
+
+  f <- as.formula(paste("annual_medical_cost ~", paste(vars_k, collapse = " + ")))
+
+  model <- lm(f, data = train_df)
+
+  val_pred <- predict(model, newdata = valid_df)
+
+  R2   <- cor(y_val, val_pred)^2
+  RMSE <- sqrt(mean((y_val - val_pred)^2))
+  MAE  <- mean(abs(y_val - val_pred))
+
+  metric_table <- rbind(metric_table, data.frame(
+    k = k,
+    vars = paste(vars_k, collapse = ", "),
+    R2 = R2,
+    RMSE = RMSE,
+    MAE = MAE
+  ))
+}
+
+metric_table %>%
+  mutate(across(c(R2, RMSE, MAE), ~ round(.x, 2))) %>%
+  head(10)
+
+metric_table %>%
+  mutate(across(c(R2, RMSE, MAE), ~ round(.x, 2))) %>%
+  tail(5)
+```
+
+# Selección del champion
+```{r}
+champ_idx <- which.max(metric_table$R2)
+champ_k   <- metric_table$k[champ_idx]
+champ_R2  <- metric_table$R2[champ_idx]
+champ_vars <- order_abs[1:champ_k]
+
+worst_idx <- which.min(metric_table$R2)
+worst_R2  <- metric_table$R2[worst_idx]
+
+champ_k
+champ_R2
+worst_R2
+```
+
+### Problemas (modelo champion)
+
+```{r}
+resp6_p11 <- champ_k
+
+resp7_p11 <- round(champ_R2, 2)
+
+resp8_p11 <- round(worst_R2, 2)
+
+resp6_p11
+resp7_p11
+resp8_p11
+```
+
+# Evaluación en test
+```{r}
+f_champ <- as.formula(paste("annual_medical_cost ~", paste(champ_vars, collapse = " + ")))
+train_valid_df <- rbind(train_df, valid_df)
+model_champ <- lm(f_champ, data = train_valid_df)
+
+y_test <- test_df$annual_medical_cost
+test_pred <- predict(model_champ, newdata = test_df)
+
+R2_test   <- cor(y_test, test_pred)^2
+RMSE_test <- sqrt(mean((y_test - test_pred)^2))
+MAE_test  <- mean(abs(y_test - test_pred))
+
+R2_test
+RMSE_test
+MAE_test
+```
+
+### Problemas (métricas en test)
+
+```{r}
+resp9_p11 <- round(R2_test, 2)
+
+resp10_p11 <- round(RMSE_test, 2)
+
+resp11_p11 <- round(MAE_test, 2)
+
+resp9_p11
+resp10_p11
+resp11_p11
+```
+
+# Top 10 variables
+```{r}
+vars_top10 <- order_abs[1:10]
+
+f_top10 <- as.formula(paste("annual_medical_cost ~", paste(vars_top10, collapse = " + ")))
+model_top10 <- lm(f_top10, data = train_valid_df)
+
+pred_top10 <- predict(model_top10, newdata = test_df)
+
+R2_top10   <- cor(y_test, pred_top10)^2
+RMSE_top10 <- sqrt(mean((y_test - pred_top10)^2))
+MAE_top10  <- mean(abs(y_test - pred_top10))
+
+c(R2 = R2_top10, RMSE = RMSE_top10, MAE = MAE_top10)
+```
+
+```{r}
+resp12_p11 <- paste0("R2=", round(R2_top10, 2), ", RMSE=", round(RMSE_top10, 2), ", MAE=", round(MAE_top10, 2))
+resp12_p11
+```
+
+# Resumen final
+
+```{r, echo=FALSE}
+cat("RESPUESTAS (Pregunta 11)\n",
+    "1) Normal: ", resp1_p11, "\n",
+    "2) Uniforme: ", resp2_p11, "\n",
+    "3) Menor correlación: ", resp3_p11, "\n",
+    "4) Mayor correlación: ", resp4_p11, "\n",
+    "5) Menor correlación absoluta: ", resp5_p11, "\n",
+    "6) #Variables mejor modelo: ", resp6_p11, "\n",
+    "7) R2 champion (valid): ", resp7_p11, "\n",
+    "8) R2 peor (valid): ", resp8_p11, "\n",
+    "9) R2 test: ", resp9_p11, "\n",
+    "10) RMSE test: ", resp10_p11, "\n",
+    "11) MAE test: ", resp11_p11, "\n",
+    "12) Top10 (test): ", resp12_p11, "\n",
+    sep = "")
+```

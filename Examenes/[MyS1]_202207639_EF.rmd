@@ -1,0 +1,135 @@
+---
+title: "Final - R Básico"
+author: "Josue Guevara"
+carnet: "202207639"
+date: "`r Sys.Date()`"
+output:
+  pdf_document:
+    latex_engine: xelatex
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.path = "figures/"
+)
+
+library(dplyr)
+library(ggplot2)
+library(caret)
+```
+
+# Parte 1
+
+## Cargar dataset
+
+```{r}
+df <- read.csv("Examenes/Instagram data.csv")
+head(df)
+str(df)
+```
+
+# Selección de variables numéricas permitidas
+
+```{r}
+target <- "Impressions"
+num_cols <- names(df)[sapply(df, is.numeric)]
+
+drop_sources <- c("From.Home", "From.Hashtags", "From.Explore")
+keep_cols <- setdiff(num_cols, drop_sources)
+
+df_num <- df %>% select(all_of(target), all_of(setdiff(keep_cols, target)))
+predictors <- setdiff(names(df_num), target)
+
+head(df_num)
+str(df_num)
+```
+
+## Partición de datos
+
+```{r}
+set.seed(2025)
+train_index <- createDataPartition(df_num$Impressions, p = 0.6, list = FALSE)
+train_df <- df_num[train_index, ]
+temp_df  <- df_num[-train_index, ]
+
+valid_index <- createDataPartition(temp_df$Impressions, p = 0.5, list = FALSE)
+valid_df <- temp_df[valid_index, ]
+test_df  <- temp_df[-valid_index, ]
+
+c(nrow(train_df), nrow(valid_df), nrow(test_df))
+```
+
+## Análisis de correlación
+
+```{r}
+cor_vals <- sapply(predictors, function(v) cor(train_df[[v]], train_df$Impressions))
+
+min_corr_name <- names(which.min(cor_vals))
+max_corr_name <- names(which.max(cor_vals))
+
+min_corr_val  <- cor_vals[min_corr_name]
+max_corr_val  <- cor_vals[max_corr_name]
+
+round(cor_vals, 3)
+round(min_corr_val, 3)
+round(max_corr_val, 3)
+```
+
+## Modelo lineal y métricas en validación
+
+```{r}
+f <- as.formula(paste("Impressions ~", paste(predictors, collapse = " + ")))
+model <- lm(f, data = train_df)
+
+y_val <- valid_df$Impressions
+val_pred <- predict(model, newdata = valid_df)
+
+R2_val   <- cor(y_val, val_pred)^2
+RMSE_val <- sqrt(mean((y_val - val_pred)^2))
+MAE_val  <- mean(abs(y_val - val_pred))
+
+c(R2 = round(R2_val, 4), RMSE = round(RMSE_val, 2), MAE = round(MAE_val, 2))
+```
+
+## Modelo final y prueba
+
+```{r}
+train_valid_df <- rbind(train_df, valid_df)
+model_final <- lm(f, data = train_valid_df)
+
+y_test <- test_df$Impressions
+test_pred <- predict(model_final, newdata = test_df)
+
+R2_test   <- cor(y_test, test_pred)^2
+RMSE_test <- sqrt(mean((y_test - test_pred)^2))
+MAE_test  <- mean(abs(y_test - test_pred))
+
+c(R2 = round(R2_test, 4), RMSE = round(RMSE_test, 2), MAE = round(MAE_test, 2))
+```
+
+## Resumen de respuestas
+
+```{r, echo=FALSE}
+resp1 <- round(min_corr_val, 3)
+resp2 <- round(max_corr_val, 3)
+resp3 <- round(R2_val, 4)
+resp4 <- round(RMSE_val, 2)
+resp5 <- round(MAE_val, 2)
+resp6 <- round(RMSE_test, 2)
+resp7 <- round(MAE_test, 2)
+
+cat("RESPUESTAS (Pregunta 11)\n",
+    "1) Menor correlación: ", min_corr_name, " -> ", resp1, "\n",
+    "2) Mayor correlación: ", max_corr_name, " -> ", resp2, "\n",
+    "3) R2 validación: ", resp3, "\n",
+    "4) RMSE validación: ", resp4, "\n",
+    "5) MAE validación: ", resp5, "\n",
+    "6) RMSE prueba: ", resp6, "\n",
+    "7) MAE prueba: ", resp7, "\n",
+    sep = "")
+```
+
+# Parte 2
